@@ -1,0 +1,30 @@
+# dependencies & build output (rebuilt inside the image)
+node_modules
+dist
+
+# VCS / CI / editor
+.git
+.gitignore
+.github
+.vscode
+.idea
+*.swp
+
+# secrets & local env — never send to the build context
+.env
+.env.*
+*.pem
+*.key
+
+# not needed to build the app
+Jenkinsfile
+Dockerfile
+.dockerignore
+deploy
+infra
+docs
+README.md
+npm-debug.log*
+coverage
+test-results
+playwright-report
