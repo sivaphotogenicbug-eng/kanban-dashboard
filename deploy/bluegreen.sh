@@ -199,6 +199,10 @@ cmd_rollback() {
   log "rolling back: $cur -> $prev"
   write_proxy_conf "$prev"
   reload_proxy
+  # Let requests already in flight to the failed colour finish before removing it
+  # (removing it immediately makes those requests fail with 502 Bad Gateway).
+  log "draining $APP-$cur for ${DRAIN_SECONDS}s before removing it"
+  sleep "$DRAIN_SECONDS"
   docker logs --tail 30 "$APP-$cur" > "$STATE_DIR/failed-$cur-$(date +%s).log" 2>&1 || true
   docker rm -f "$APP-$cur" >/dev/null 2>&1 || true
   set_state active "$prev"
