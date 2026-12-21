@@ -15,9 +15,10 @@ git push ─► GitHub webhook ─► Jenkins (EC2) ─► docker build + test �
 
 | Item | Value |
 |---|---|
-| Docker Hub repo | `https://hub.docker.com/r/<your-user>/kanban-dashboard` |
-| Application URL | `http://<EC2-public-IP>/` |
-| Jenkins | `http://<EC2-public-IP>:8080` |
+| GitHub repo | https://github.com/sivaphotogenicbug-eng/kanban-dashboard |
+| Docker Hub repo | https://hub.docker.com/r/devsivaops/kanban-dashboard |
+| Application URL | http://13.49.221.223/ (version: http://13.49.221.223/version.txt) |
+| Jenkins | http://13.49.221.223:8080 |
 
 ---
 
@@ -70,7 +71,7 @@ curl http://localhost:3000/version.txt                                       # l
 **Instance:** Ubuntu 24.04, **t3.small (2 vCPU / 2 GiB) minimum**, which the setup script gives 2 GB swap. A t3.medium (4 GiB) is smoother. A t3.micro (1 GiB) is too small for Jenkins plus an npm build. Use a 20 GB gp3 disk.
 
 ```bash
-git clone https://github.com/<you>/kanban-dashboard.git && cd kanban-dashboard
+git clone https://github.com/sivaphotogenicbug-eng/kanban-dashboard.git && cd kanban-dashboard
 sudo bash infra/ec2-setup.sh       # Docker, Java 21, Jenkins LTS, docker group, /opt/kanban, swap
 ```
 
@@ -86,12 +87,12 @@ The app containers' port 3000 is **not** published on the host. Only the proxy c
 
 ## 5. Jenkins configuration
 
-1. Open `http://<EC2-IP>:8080` and unlock it with `sudo cat /var/lib/jenkins/secrets/initialAdminPassword`. Install the suggested plugins and create an admin user.
+1. Open `http://13.49.221.223:8080` and unlock it with `sudo cat /var/lib/jenkins/secrets/initialAdminPassword`. Install the suggested plugins and create an admin user.
 2. **Plugins** (Manage Jenkins → Plugins): *Git*, *GitHub*, *Pipeline*, *Docker Pipeline*, *Credentials Binding*, *Timestamper*.
 3. **Credentials** (Manage Jenkins → Credentials → Global → Add):
    - `dockerhub-creds`: *Username with password*. Use your Docker Hub username and a **Docker Hub access token** (Account settings → Personal access tokens), not your password.
    - (Optional) `aws-creds`: only needed if you extend the pipeline to call AWS APIs (e.g. ECR). This deploy runs on the same host, so it needs none. Never put AWS keys in code.
-4. Edit `IMAGE_REPO` at the top of `Jenkinsfile` to `<your-dockerhub-user>/kanban-dashboard`.
+4. Edit `IMAGE_REPO` at the top of `Jenkinsfile` to `devsivaops/kanban-dashboard`.
 5. **New Item → Pipeline** `kanban-dashboard`:
    - *Pipeline script from SCM* → Git → your fork's URL → branch `*/main` → script path `Jenkinsfile`.
    - Tick *GitHub hook trigger for GITScm polling*.
@@ -115,11 +116,11 @@ Secrets: the registry token is only used inside `withCredentials` in a single-qu
 ## 7. GitHub webhook
 
 Your fork → **Settings → Webhooks → Add webhook**
-- Payload URL: `http://<EC2-public-IP>:8080/github-webhook/` (the trailing slash matters)
+- Payload URL: `http://13.49.221.223:8080/github-webhook/` (the trailing slash matters)
 - Content type: `application/json`
 - Events: *Just the push event*
 
-Proof: push a commit (e.g. change a heading in `src/App.tsx`). A build starts with no click ("Started by GitHub push by …"), and the new tag shows at `http://<EC2-IP>/version.txt`.
+Proof: push a commit (e.g. change a heading in `src/App.tsx`). A build starts with no click ("Started by GitHub push by …"), and the new tag shows at `http://13.49.221.223/version.txt`.
 
 ## 8. Health check and validation (on EC2)
 
@@ -172,7 +173,7 @@ Tested: 400 requests fired during an upgrade all returned HTTP 200, and an image
 - [ ] Stage view of a green run and a red run (`SIMULATE_FAILED_HEALTHCHECK`), plus console output of both
 - [ ] GitHub webhook "Recent deliveries" (200) + build "Started by GitHub push"
 - [ ] `docker ps`, `docker inspect …Health…`, `docker logs`, `docker stats --no-stream` (shows limits)
-- [ ] App in browser at `http://<EC2-IP>/` and `/version.txt` matching the build
+- [ ] App in browser at `http://13.49.221.223/` and `/version.txt` matching the build
 
 ## Repository layout
 
